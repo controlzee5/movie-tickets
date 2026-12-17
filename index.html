@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tickets to print</title>
+<style>
+ body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:#111;color:#eee;display:flex;flex-direction:column;height:100vh}
+ header{display:flex;gap:10px;align-items:center;padding:12px;background:#1b1b1f;flex-wrap:wrap}
+ h1{font-size:18px;margin:0 auto 0 0}
+ button,a.btn{font:inherit;padding:10px 16px;border-radius:10px;border:0;background:#2d6cdf;color:#fff;text-decoration:none;cursor:pointer}
+ #close{background:#c8323c} button:disabled{opacity:.5}
+ #msg{padding:8px 12px;color:#bbb;min-height:1em}
+ iframe{flex:1;border:0;background:#fff;width:100%}
+ #empty{flex:1;display:none;align-items:center;justify-content:center;color:#888;font-size:20px}
+</style></head><body>
+<header><h1>🎟️ Tickets to print</h1>
+ <a class="btn" id="open" href="current-page.pdf" target="_blank">Open PDF to print</a>
+ <button id="close">Printed, close it</button>
+</header>
+<div id="msg"></div>
+<iframe id="pdf" title="Ticket page"></iframe>
+<div id="empty">Nothing to print right now.</div>
+<script>
+const REPO='controlzee5/movie-tickets', API='https://api.github.com/repos/'+REPO;
+const msg=t=>document.getElementById('msg').textContent=t;
+const bust='?t='+Date.now();
+// show the page if there is one
+fetch('current-page.pdf'+bust,{method:'HEAD'}).then(r=>{
+  if(r.ok){document.getElementById('pdf').src='current-page.pdf'+bust;document.getElementById('open').href='current-page.pdf'+bust;
+    msg('Print at 100% / Actual size (not "Fit to page").');}
+  else{document.getElementById('pdf').style.display='none';document.getElementById('empty').style.display='flex';
+    document.getElementById('open').style.display='none';document.getElementById('close').style.display='none';}
+});
+function token(){
+  let t=localStorage.getItem('gh_tickets_token');
+  if(!t){t=prompt('One-time setup: paste a GitHub token that can edit issues on movie-tickets. It is saved only in this browser.');
+    if(t) localStorage.setItem('gh_tickets_token',t.trim());}
+  return t&&t.trim();
+}
+document.getElementById('close').onclick=async e=>{
+  const b=e.target, t=token(); if(!t) return;
+  const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
+  b.disabled=true; msg('Closing…');
+  try{
+    const r=await fetch(API+'/issues?state=open&labels=print',{headers:h});
+    if(r.status==401){localStorage.removeItem('gh_tickets_token');throw new Error('Token was rejected. Tap again to paste a new one.');}
+    const issues=await r.json();
+    if(!issues.length){msg('No open "Tickets to print" issue. It may already be closed.');return;}
+    for(const i of issues){
+      const c=await fetch(API+'/issues/'+i.number,{method:'PATCH',headers:h,body:JSON.stringify({state:'closed',state_reason:'completed'})});
+      if(!c.ok) throw new Error('GitHub said '+c.status+' when closing issue #'+i.number);
+    }
+    msg('Done! The page is cleared, and the next ticket starts a fresh page. (This page updates in about a minute.)');
+  }catch(err){msg(err.message);b.disabled=false;}
+};
+</script></body></html>
