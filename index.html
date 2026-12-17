@@ -51,7 +51,9 @@ document.getElementById('close').onclick=async e=>{
       const c=await fetch(API+'/issues/'+i.number,{method:'PATCH',headers:h,body:JSON.stringify({state:'closed',state_reason:'completed'})});
       if(!c.ok) throw new Error('GitHub said '+c.status+' when closing issue #'+i.number);
     }
-    msg('Done! The page is cleared, and the next ticket starts a fresh page. (This page updates in about a minute.)');
+    msg('Done! Issue closed. The next ticket starts a fresh page.');
+    document.getElementById('pdf').style.display='none';document.getElementById('open').style.display='none';b.style.display='none';
+    const em=document.getElementById('empty');em.textContent='Cleared ✓ Nothing to print.';em.style.display='flex';
   }catch(err){msg(err.message);b.disabled=false;}
 };
 </script></body></html>
