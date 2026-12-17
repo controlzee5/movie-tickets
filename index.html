@@ -14,6 +14,7 @@
 <header><h1>🎟️ Tickets to print</h1>
  <a class="btn" id="open" href="current-page.pdf" target="_blank">Open PDF to print</a>
  <button id="close">Printed, close it</button>
+ <button id="tok" style="background:#444">Token</button>
 </header>
 <div id="msg"></div>
 <iframe id="pdf" title="Ticket page"></iframe>
@@ -35,6 +36,8 @@ function token(){
     if(t) localStorage.setItem('gh_tickets_token',t.trim());}
   return t&&t.trim();
 }
+document.getElementById('tok').onclick=()=>{const t=prompt('Paste your GitHub token (saved only in this browser):');if(t){localStorage.setItem('gh_tickets_token',t.trim());msg('Token saved.');}};
+if(localStorage.getItem('gh_tickets_token')) document.getElementById('tok').textContent='Token ✓';
 document.getElementById('close').onclick=async e=>{
   const b=e.target, t=token(); if(!t) return;
   const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
