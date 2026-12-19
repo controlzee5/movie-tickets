@@ -62,7 +62,9 @@ def main():
         except Exception: tags=set(); notes.append(f'(could not read tags for {title} {d}; used calendar only)')
         same=[e for e in cal if e['date']==d]
         ev=max(same,key=lambda e:difflib.SequenceMatcher(None,norm(e['title']),norm(title)).ratio(),default=None)
-        if ev and difflib.SequenceMatcher(None,norm(ev['title']),norm(title)).ratio()<0.6: ev=None
+        if ev:  # must really be the same film: near-exact title, or one title contains the other (e.g. '... IMAX Early Access')
+            a_,b_=norm(ev['title']),norm(title)
+            if not (difflib.SequenceMatcher(None,a_,b_).ratio()>=0.9 or (len(b_)>3 and b_ in a_) or (len(a_)>3 and a_ in b_)): ev=None
         chain,th=theater(ev['loc']) if ev else (None,None)
         TAGS={'amc':'amc','cinemark':'cinemark','regal':'regal','alamo':'alamo','alamo-drafthouse':'alamo','drive-in':'drive-in','drivein':'drive-in',
               'penn-cinema':'penn-cinema','penncinema':'penn-cinema','rc-theaters':'rc-theatres','rc-theatres':'rc-theatres','rc':'rc-theatres','r-c-theatres':'rc-theatres','rctheaters':'rc-theatres'}
@@ -70,7 +72,7 @@ def main():
         chain=chain or tagchain
         if not chain: done[gid]=None; continue
         out=f'tickets/{d}-{slug}.png'; os.makedirs(f'{HERE}/tickets',exist_ok=True)
-        cmd=['python3','-I',f'{HERE}/ticket.py',os.path.join(HERE,out),'--chain',chain,'--title',title,'--date',d,'--poster',poster(slug)]
+        cmd=[sys.executable,'-I',f'{HERE}/ticket.py',os.path.join(HERE,out),'--chain',chain,'--title',title,'--date',d,'--poster',poster(slug)]
         if th: cmd+=['--theater',th]
         if ev and ev['time']: cmd+=['--time',ftime(ev['time'])]
         subprocess.run(cmd,check=True); done[gid]=out; made.append(out)
@@ -79,7 +81,7 @@ def main():
     if made:
         PF=f'{HERE}/pending.json'; pend=json.load(open(PF)) if os.path.exists(PF) else []
         pend+= [m for m in made if m not in pend]; json.dump(pend,open(PF,'w'),indent=1)
-        subprocess.run(['python3','-I',f'{HERE}/sheet.py',f'{HERE}/current-page.pdf']+[os.path.join(HERE,x) for x in pend],check=True)
+        subprocess.run([sys.executable,'-I',f'{HERE}/sheet.py',f'{HERE}/current-page.pdf']+[os.path.join(HERE,x) for x in pend],check=True)
         print('PDF',f'{HERE}/current-page.pdf',f'({len(pend)} unprinted tickets)')
     open(f'{HERE}/last-run.txt','w').write('\n'.join(notes)+'\n' if made else '')
     print('\n'.join(notes) or 'no new tickets')
