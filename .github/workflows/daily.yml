@@ -1,6 +1,6 @@
 name: Daily tickets
 on:
-  schedule: [{cron: '30 12 * * *'}]   # 7:30am New York (winter)
+  schedule: [{cron: '20 11 * * *'}]   # 6:20am New York (winter); GitHub usually starts it 30-60 min late, so it lands ~7am
   workflow_dispatch:
 permissions: {contents: write, issues: write}
 jobs:
